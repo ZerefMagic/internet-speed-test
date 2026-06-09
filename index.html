@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internet Speed Test</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+
+.container{
+    width:90%;
+    max-width:700px;
+    background:#1e293b;
+    padding:30px;
+    border-radius:20px;
+    text-align:center;
+    box-shadow:0 0 25px rgba(0,0,0,.3);
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+.speed-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:20px;
+    margin-top:30px;
+}
+
+.card{
+    background:#334155;
+    padding:20px;
+    border-radius:15px;
+}
+
+.value{
+    font-size:2rem;
+    margin-top:10px;
+    color:#38bdf8;
+}
+
+button{
+    margin-top:25px;
+    padding:15px 35px;
+    border:none;
+    border-radius:12px;
+    background:#38bdf8;
+    color:white;
+    font-size:1rem;
+    cursor:pointer;
+}
+
+button:hover{
+    opacity:.9;
+}
+
+.info{
+    margin-top:25px;
+    text-align:left;
+    background:#334155;
+    padding:15px;
+    border-radius:12px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Internet Speed Test</h1>
+
+    <button onclick="startTest()">Start Test</button>
+
+    <div class="speed-grid">
+        <div class="card">
+            <h3>Download</h3>
+            <div class="value" id="download">0</div>
+            <small>Mbps</small>
+        </div>
+
+        <div class="card">
+            <h3>Upload</h3>
+            <div class="value" id="upload">0</div>
+            <small>Mbps</small>
+        </div>
+
+        <div class="card">
+            <h3>Ping</h3>
+            <div class="value" id="ping">0</div>
+            <small>ms</small>
+        </div>
+    </div>
+
+    <div class="info">
+        <p><strong>IP:</strong> <span id="ip">Loading...</span></p>
+        <p><strong>Connection:</strong> <span id="connection">Unknown</span></p>
+    </div>
+</div>
+
+<script>
+
+// Get IP Address
+async function getIP() {
+    try {
+        const res = await fetch("https://api.ipify.org?format=json");
+        const data = await res.json();
+        document.getElementById("ip").textContent = data.ip;
+    } catch {
+        document.getElementById("ip").textContent = "Unavailable";
+    }
+}
+
+// Connection Type
+function getConnectionInfo() {
+    const connection =
+        navigator.connection ||
+        navigator.mozConnection ||
+        navigator.webkitConnection;
+
+    if (connection) {
+        document.getElementById("connection").textContent =
+            connection.effectiveType || "Unknown";
+    }
+}
+
+// Ping Test
+async function testPing() {
+    const start = performance.now();
+
+    await fetch("https://www.google.com/favicon.ico?cache=" + Date.now(), {
+        mode: "no-cors"
+    });
+
+    const end = performance.now();
+    return Math.round(end - start);
+}
+
+// Download Test
+async function testDownload() {
+    const imageAddr =
+        "https://upload.wikimedia.org/wikipedia/commons/3/3f/Fronalpstock_big.jpg";
+
+    const startTime = performance.now();
+
+    const response = await fetch(imageAddr + "?n=" + Math.random());
+
+    const blob = await response.blob();
+
+    const endTime = performance.now();
+
+    const duration = (endTime - startTime) / 1000;
+
+    const bitsLoaded = blob.size * 8;
+
+    const speedMbps =
+        ((bitsLoaded / duration) / 1024 / 1024).toFixed(2);
+
+    return speedMbps;
+}
+
+// Upload Test
+async function testUpload() {
+    const data = new Blob([
+        new Uint8Array(5 * 1024 * 1024)
+    ]);
+
+    const start = performance.now();
+
+    try {
+        await fetch("https://httpbin.org/post", {
+            method: "POST",
+            body: data
+        });
+    } catch {}
+
+    const end = performance.now();
+
+    const duration = (end - start) / 1000;
+
+    const speed =
+        ((data.size * 8) / duration / 1024 / 1024).toFixed(2);
+
+    return speed;
+}
+
+// Start Test
+async function startTest() {
+
+    document.getElementById("download").textContent = "...";
+    document.getElementById("upload").textContent = "...";
+    document.getElementById("ping").textContent = "...";
+
+    const ping = await testPing();
+    document.getElementById("ping").textContent = ping;
+
+    const download = await testDownload();
+    document.getElementById("download").textContent = download;
+
+    const upload = await testUpload();
+    document.getElementById("upload").textContent = upload;
+}
+
+getIP();
+getConnectionInfo();
+
+</script>
+
+</body>
+</html>
